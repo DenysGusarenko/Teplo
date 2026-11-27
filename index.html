@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Опалення · Перемоги 79</title>
+<meta name="description" content="Стан опалення будинку: температура і тиск на вводі в реальному часі">
+<meta property="og:title" content="Опалення · Перемоги 79">
+<meta property="og:description" content="Чи працює опалення зараз — температура, тиск і графік">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔥</text></svg>">
+<style>
+  :root {
+    --bg: #f4f2ee; --card: #ffffff; --ink: #1d1b18; --muted: #6f6a62; --line: #e4dfd6;
+    --ok: #1f8a4c; --ok-bg: #e3f3e9; --weak: #b7791f; --weak-bg: #fbf0dc;
+    --off: #c0392b; --off-bg: #f9e3e0; --unk: #6f6a62; --unk-bg: #ecebe8;
+    --temp: #d9480f; --press: #1c6dd0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #151412; --card: #1f1d1a; --ink: #f1eee8; --muted: #a39d93; --line: #322f2a;
+      --ok: #4cc983; --ok-bg: #173324; --weak: #e5a83b; --weak-bg: #3a2c12;
+      --off: #f06a5b; --off-bg: #3d1a16; --unk: #a39d93; --unk-bg: #2a2825;
+      --temp: #ff8a4c; --press: #5aa2ff;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 20px 16px 40px; }
+  header h1 { font-size: 15px; font-weight: 600; color: var(--muted); margin: 0 0 12px;
+    letter-spacing: .02em; text-transform: uppercase; }
+  .status { border-radius: 18px; padding: 22px 20px; background: var(--unk-bg); color: var(--unk); }
+  .status.ok { background: var(--ok-bg); color: var(--ok); }
+  .status.weak { background: var(--weak-bg); color: var(--weak); }
+  .status.off { background: var(--off-bg); color: var(--off); }
+  .status .big { font-size: 30px; font-weight: 750; line-height: 1.15; }
+  .status .sub { margin-top: 6px; color: var(--ink); opacity: .8; font-size: 15px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+  .metric .label { color: var(--muted); font-size: 13px; }
+  .metric .value { font-size: 32px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .metric .value small { font-size: 16px; font-weight: 500; color: var(--muted); margin-left: 2px; }
+  .metric.t .value { color: var(--temp); }
+  .metric.p .value { color: var(--press); }
+  h2 { font-size: 16px; margin: 0 0 10px; }
+  .chart-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .tabs { display: inline-flex; background: var(--bg); border-radius: 10px; padding: 3px; }
+  .tabs button { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 14px;
+    padding: 5px 12px; border-radius: 8px; cursor: pointer; }
+  .tabs button.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .chart-box { position: relative; height: 260px; margin-top: 8px; }
+  .photo img { width: 100%; border-radius: 10px; display: block; background: var(--bg); }
+  .photo .cap { color: var(--muted); font-size: 13px; margin-top: 8px; }
+  .legend { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .legend b { font-weight: 600; }
+  .stack > * + * { margin-top: 12px; }
+  footer { color: var(--muted); font-size: 13px; margin-top: 20px; }
+  .empty { color: var(--muted); font-size: 14px; padding: 40px 0; text-align: center; }
+</style>
+</head>
+<body>
+<main class="stack">
+  <header><h1>🔥 Опалення · Перемоги 79</h1></header>
+
+  <section id="status" class="status">
+    <div class="big" id="statusText">Завантаження…</div>
+    <div class="sub" id="statusSub"></div>
+  </section>
+
+  <div class="grid">
+    <div class="card metric t"><div class="label">Температура на вводі</div><div class="value" id="tVal">—</div></div>
+    <div class="card metric p"><div class="label">Тиск на вводі</div><div class="value" id="pVal">—</div></div>
+  </div>
+
+  <section class="card">
+    <div class="chart-head">
+      <h2>Графік</h2>
+      <div class="tabs" role="tablist">
+        <button class="on" data-range="1">Доба</button>
+        <button data-range="7">Тиждень</button>
+      </div>
+    </div>
+    <div class="legend"><b style="color:var(--temp)">●</b> температура, °C &nbsp; <b style="color:var(--press)">●</b> тиск, МПа</div>
+    <div class="chart-box"><canvas id="chart"></canvas><div class="empty" id="chartEmpty" hidden>Поки немає даних за цей період</div></div>
+  </section>
+
+  <section class="card photo">
+    <h2>Фото приладів</h2>
+    <img id="photo" alt="Останнє фото манометра і термометра на вводі" loading="lazy">
+    <div class="cap">Оновлюється раз на годину. Показники зчитуються з фото автоматично кожні 10 хвилин.</div>
+  </section>
+
+  <footer>
+    Дані з тепловузла в підвалі. Сторінка оновлюється сама кожні 5 хвилин.<br>
+    <span id="gen"></span>
+  </footer>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+const TZ = 'Europe/Kyiv';
+const STALE_MIN = 40;
+let DATA = null, chart = null, range = 1;
+
+const fmtTime = d => new Date(d).toLocaleTimeString('uk-UA', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
+const fmtDT = d => new Date(d).toLocaleString('uk-UA', { timeZone: TZ, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const minsAgo = d => Math.round((Date.now() - new Date(d)) / 60000);
+const ago = d => {
+  const m = minsAgo(d);
+  if (m < 1) return 'щойно';
+  if (m < 60) return m + ' хв тому';
+  const h = Math.floor(m / 60);
+  if (h < 24) return h + ' год ' + (m % 60) + ' хв тому';
+  return fmtDT(d);
+};
+
+function renderStatus() {
+  const box = document.getElementById('status');
+  const text = document.getElementById('statusText');
+  const sub = document.getElementById('statusSub');
+  box.className = 'status';
+  const c = DATA && DATA.current;
+
+  if (!DATA || !DATA.last_seen) {
+    text.textContent = 'Даних поки немає';
+    sub.textContent = 'Система моніторингу щойно запущена.';
+    return;
+  }
+  if (minsAgo(DATA.last_seen) > STALE_MIN) {
+    text.textContent = '⚪ Немає зв’язку з камерою';
+    sub.textContent = 'Останній сигнал ' + ago(DATA.last_seen) + '.' + (c ? ' Останні відомі показники нижче.' : '');
+    return;
+  }
+  if (!c || minsAgo(c.ts) > STALE_MIN) {
+    text.textContent = '⚪ Не вдалося зчитати прилади';
+    sub.textContent = 'Камера на зв’язку, але показники на фото не розпізнано.';
+    return;
+  }
+  const map = {
+    ok:   ['ok',   '🟢 Опалення працює'],
+    weak: ['weak', '🟡 Опалення працює слабо'],
+    off:  ['off',  '🔴 Опалення вимкнено'],
+  };
+  const [cls, label] = map[c.status] || ['', '⚪ Стан невідомий'];
+  if (cls) box.classList.add(cls);
+  text.textContent = label;
+  sub.textContent = 'Замір ' + ago(c.ts) + ' (' + fmtTime(c.ts) + ')';
+}
+
+function renderMetrics() {
+  const c = DATA && DATA.current;
+  document.getElementById('tVal').innerHTML = c && c.temp_c != null ? Math.round(c.temp_c) + '<small>°C</small>' : '—';
+  document.getElementById('pVal').innerHTML = c && c.pressure_mpa != null ? c.pressure_mpa.toFixed(2) + '<small>МПа</small>' : '—';
+}
+
+function renderChart() {
+  const css = getComputedStyle(document.documentElement);
+  const col = n => css.getPropertyValue(n).trim();
+  const since = Date.now() - range * 86400000;
+  const rows = (DATA && DATA.readings || []).filter(r => new Date(r[0]) >= since);
+  const empty = document.getElementById('chartEmpty');
+  const canvas = document.getElementById('chart');
+  empty.hidden = rows.length > 0;
+  canvas.style.display = rows.length ? 'block' : 'none';
+  if (!rows.length) return;
+
+  const t = rows.map(r => ({ x: new Date(r[0]).getTime(), y: r[2] }));
+  const p = rows.map(r => ({ x: new Date(r[0]).getTime(), y: r[1] }));
+  const tick = v => range === 1 ? fmtTime(v)
+    : new Date(v).toLocaleDateString('uk-UA', { timeZone: TZ, weekday: 'short', day: '2-digit' });
+
+  const cfg = {
+    type: 'line',
+    data: { datasets: [
+      { label: 'Температура, °C', data: t, yAxisID: 'yT', borderColor: col('--temp'), backgroundColor: col('--temp'),
+        pointRadius: 0, borderWidth: 2, tension: .25, spanGaps: 45 * 60000 },
+      { label: 'Тиск, МПа', data: p, yAxisID: 'yP', borderColor: col('--press'), backgroundColor: col('--press'),
+        pointRadius: 0, borderWidth: 2, tension: .25, spanGaps: 45 * 60000 }
+    ]},
+    options: {
+      responsive: true, maintainAspectRatio: false, animation: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { display: false },
+        tooltip: { callbacks: { title: items => fmtDT(items[0].parsed.x) } } },
+      scales: {
+        x: { type: 'linear', min: since, max: Date.now(), grid: { color: col('--line') },
+             ticks: { color: col('--muted'), maxTicksLimit: range === 1 ? 6 : 7, callback: tick } },
+        yT: { position: 'left', grid: { color: col('--line') }, ticks: { color: col('--temp') }, suggestedMin: 20, suggestedMax: 90 },
+        yP: { position: 'right', grid: { display: false }, ticks: { color: col('--press') }, suggestedMin: 0, suggestedMax: 1 }
+      }
+    }
+  };
+  if (chart) chart.destroy();
+  chart = new Chart(canvas, cfg);
+}
+
+async function load() {
+  try {
+    const r = await fetch('data.json?t=' + Date.now(), { cache: 'no-store' });
+    DATA = r.ok ? await r.json() : null;
+  } catch (e) { DATA = null; }
+  renderStatus(); renderMetrics(); renderChart();
+  document.getElementById('photo').src = 'latest.jpg?t=' + Math.floor(Date.now() / 300000);
+  document.getElementById('gen').textContent = DATA ? 'Дані оновлено: ' + fmtDT(DATA.generated_at) : '';
+}
+
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.remove('on'));
+  b.classList.add('on'); range = Number(b.dataset.range); renderChart();
+}));
+load();
+setInterval(load, 5 * 60000);
+</script>
+</body>
+</html>
