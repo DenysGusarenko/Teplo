@@ -137,12 +137,13 @@ function renderStatus() {
     sub.textContent = 'Система моніторингу щойно запущена.';
     return;
   }
-  if (minsAgo(DATA.last_seen) > STALE_MIN) {
+  const stale = d => !DATA.test_data && minsAgo(d) > STALE_MIN;
+  if (stale(DATA.last_seen)) {
     text.textContent = '⚪ Немає зв’язку з камерою';
     sub.textContent = 'Останній сигнал ' + ago(DATA.last_seen) + '.' + (c ? ' Останні відомі показники нижче.' : '');
     return;
   }
-  if (!c || minsAgo(c.ts) > STALE_MIN) {
+  if (!c || stale(c.ts)) {
     text.textContent = '⚪ Не вдалося зчитати прилади';
     sub.textContent = 'Камера на зв’язку, але показники на фото не розпізнано.';
     return;
