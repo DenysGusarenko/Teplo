@@ -88,7 +88,7 @@
   <section class="card photo">
     <h2>Фото приладів</h2>
     <img id="photo" alt="Останнє фото манометра і термометра на вводі" loading="lazy">
-    <div class="cap">Оновлюється раз на годину. Показники зчитуються з фото автоматично кожні 10 хвилин.</div>
+    <div class="cap"><b id="photoTs"></b>Оновлюється раз на годину. Показники зчитуються з фото автоматично кожні 10 хвилин.</div>
   </section>
 
   <footer>
@@ -229,7 +229,9 @@ async function load() {
   } catch (e) { HIST = []; }
   renderStatus(); renderMetrics(); renderChart();
   document.getElementById('photo').src = 'latest.jpg?t=' + Math.floor(Date.now() / 300000);
-  document.getElementById('gen').textContent = DATA ? 'Дані оновлено: ' + fmtDT(DATA.generated_at) : '';
+  document.getElementById('gen').textContent = DATA ? 'Дані оновлено: ' + fmtDT(DATA.generated_at) + (DATA.test_data ? ' · тестові дані' : '') : '';
+  const pts = DATA && (DATA.photo_ts || DATA.last_seen);
+  document.getElementById('photoTs').textContent = pts ? 'Фото зроблено ' + ago(pts) + ' (' + fmtDT(pts) + '). ' : '';
 }
 
 document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
