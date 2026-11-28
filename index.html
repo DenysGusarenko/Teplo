@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Опалення · Перемоги 79</title>
+<title>Опалення · Перемоги 79, 1-й під’їзд</title>
 <meta name="description" content="Стан опалення будинку: температура і тиск на вводі в реальному часі">
-<meta property="og:title" content="Опалення · Перемоги 79">
+<meta property="og:title" content="Опалення · Перемоги 79, 1-й під’їзд">
 <meta property="og:description" content="Чи працює опалення зараз — температура, тиск і графік">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔥</text></svg>">
 <style>
@@ -60,7 +60,7 @@
 </head>
 <body>
 <main class="stack">
-  <header><h1>🔥 Опалення · Перемоги 79</h1></header>
+  <header><h1>🔥 Опалення · Перемоги 79 · 1-й під’їзд</h1></header>
 
   <section id="status" class="status">
     <div class="big" id="statusText">Завантаження…</div>
@@ -76,11 +76,12 @@
     <div class="chart-head">
       <h2>Графік</h2>
       <div class="tabs" role="tablist">
-        <button class="on" data-range="1">Доба</button>
+        <button data-range="1">Доба</button>
+        <button class="on" data-range="4">4 дні</button>
         <button data-range="7">Тиждень</button>
       </div>
     </div>
-    <div class="legend"><b style="color:var(--temp)">●</b> температура, °C &nbsp; <b style="color:var(--press)">●</b> тиск, МПа</div>
+    <div class="legend"><b style="color:var(--temp)">●</b> температура, °C &nbsp; <b style="color:var(--press)">●</b> тиск, МПа &nbsp; ◆ ручні заміри з фото<br>Тиск нижче 0,58 МПа — циркуляції немає, близько 0,60 — циркуляція слабка.</div>
     <div class="chart-box"><canvas id="chart"></canvas><div class="empty" id="chartEmpty" hidden>Поки немає даних за цей період</div></div>
   </section>
 
@@ -100,7 +101,17 @@
 <script>
 const TZ = 'Europe/Kyiv';
 const STALE_MIN = 40;
-let DATA = null, chart = null, range = 1;
+// Пороги тиску на вводі (МПа): нижче P_OFF циркуляція зупиняється, нижче P_WEAK — слабка
+const P_OFF = 0.58, P_WEAK = 0.61;
+let HIST = [];
+function statusFor(c) {
+  if (c && c.pressure_mpa != null) {
+    if (c.pressure_mpa < P_OFF) return 'off';
+    if (c.pressure_mpa < P_WEAK && c.status === 'ok') return 'weak';
+  }
+  return c && c.status;
+}
+let DATA = null, chart = null, range = 4;
 
 const fmtTime = d => new Date(d).toLocaleTimeString('uk-UA', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
 const fmtDT = d => new Date(d).toLocaleString('uk-UA', { timeZone: TZ, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
@@ -141,7 +152,7 @@ function renderStatus() {
     weak: ['weak', '🟡 Опалення працює слабо'],
     off:  ['off',  '🔴 Опалення вимкнено'],
   };
-  const [cls, label] = map[c.status] || ['', '⚪ Стан невідомий'];
+  const [cls, label] = map[statusFor(c)] || ['', '⚪ Стан невідомий'];
   if (cls) box.classList.add(cls);
   text.textContent = label;
   sub.textContent = 'Замір ' + ago(c.ts) + ' (' + fmtTime(c.ts) + ')';
@@ -158,11 +169,16 @@ function renderChart() {
   const col = n => css.getPropertyValue(n).trim();
   const since = Date.now() - range * 86400000;
   const rows = (DATA && DATA.readings || []).filter(r => new Date(r[0]) >= since);
+  const hist = HIST.filter(r => new Date(r[0]) >= since);
   const empty = document.getElementById('chartEmpty');
   const canvas = document.getElementById('chart');
-  empty.hidden = rows.length > 0;
-  canvas.style.display = rows.length ? 'block' : 'none';
-  if (!rows.length) return;
+  const has = rows.length + hist.length > 0;
+  empty.hidden = has;
+  canvas.style.display = has ? 'block' : 'none';
+  if (!has) return;
+  const hT = hist.map(r => ({ x: new Date(r[0]).getTime(), y: r[2] }));
+  const hP = hist.map(r => ({ x: new Date(r[0]).getTime(), y: r[1] }));
+  const flat = v => [{ x: since, y: v }, { x: Date.now(), y: v }];
 
   const t = rows.map(r => ({ x: new Date(r[0]).getTime(), y: r[2] }));
   const p = rows.map(r => ({ x: new Date(r[0]).getTime(), y: r[1] }));
@@ -175,18 +191,26 @@ function renderChart() {
       { label: 'Температура, °C', data: t, yAxisID: 'yT', borderColor: col('--temp'), backgroundColor: col('--temp'),
         pointRadius: 0, borderWidth: 2, tension: .25, spanGaps: 45 * 60000 },
       { label: 'Тиск, МПа', data: p, yAxisID: 'yP', borderColor: col('--press'), backgroundColor: col('--press'),
-        pointRadius: 0, borderWidth: 2, tension: .25, spanGaps: 45 * 60000 }
+        pointRadius: 0, borderWidth: 2, tension: .25, spanGaps: 45 * 60000 },
+      { label: 'Температура (фото), °C', data: hT, yAxisID: 'yT', borderColor: col('--temp'), backgroundColor: col('--temp'),
+        pointStyle: 'rectRot', pointRadius: 6, borderWidth: 1.5, borderDash: [5, 4], tension: .3 },
+      { label: 'Тиск (фото), МПа', data: hP, yAxisID: 'yP', borderColor: col('--press'), backgroundColor: col('--press'),
+        pointStyle: 'rectRot', pointRadius: 6, borderWidth: 1.5, borderDash: [5, 4], tension: .3 },
+      { label: 'Межа: немає циркуляції', data: flat(P_OFF), yAxisID: 'yP', borderColor: col('--off'),
+        pointRadius: 0, borderWidth: 1, borderDash: [2, 3] },
+      { label: 'Межа: слабка циркуляція', data: flat(P_WEAK), yAxisID: 'yP', borderColor: col('--weak'),
+        pointRadius: 0, borderWidth: 1, borderDash: [2, 3] }
     ]},
     options: {
       responsive: true, maintainAspectRatio: false, animation: false,
       interaction: { mode: 'index', intersect: false },
       plugins: { legend: { display: false },
-        tooltip: { callbacks: { title: items => fmtDT(items[0].parsed.x) } } },
+        tooltip: { filter: i => !i.dataset.label.startsWith('Межа'), callbacks: { title: items => fmtDT(items[0].parsed.x) } } },
       scales: {
         x: { type: 'linear', min: since, max: Date.now(), grid: { color: col('--line') },
-             ticks: { color: col('--muted'), maxTicksLimit: range === 1 ? 6 : 7, callback: tick } },
+             ticks: { color: col('--muted'), maxTicksLimit: range === 1 ? 6 : range === 4 ? 5 : 7, callback: tick } },
         yT: { position: 'left', grid: { color: col('--line') }, ticks: { color: col('--temp') }, suggestedMin: 20, suggestedMax: 90 },
-        yP: { position: 'right', grid: { display: false }, ticks: { color: col('--press') }, suggestedMin: 0, suggestedMax: 1 }
+        yP: { position: 'right', grid: { display: false }, ticks: { color: col('--press') }, suggestedMin: 0.4, suggestedMax: 0.8 }
       }
     }
   };
@@ -199,6 +223,10 @@ async function load() {
     const r = await fetch('data.json?t=' + Date.now(), { cache: 'no-store' });
     DATA = r.ok ? await r.json() : null;
   } catch (e) { DATA = null; }
+  try {
+    const h = await fetch('history.json?t=' + Date.now(), { cache: 'no-store' });
+    HIST = h.ok ? ((await h.json()).readings || []) : [];
+  } catch (e) { HIST = []; }
   renderStatus(); renderMetrics(); renderChart();
   document.getElementById('photo').src = 'latest.jpg?t=' + Math.floor(Date.now() / 300000);
   document.getElementById('gen').textContent = DATA ? 'Дані оновлено: ' + fmtDT(DATA.generated_at) : '';
