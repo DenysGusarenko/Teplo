@@ -76,8 +76,8 @@
     <div class="chart-head">
       <h2>Графік</h2>
       <div class="tabs" role="tablist">
-        <button data-range="1">Доба</button>
-        <button class="on" data-range="4">4 дні</button>
+        <button class="on" data-range="1">Доба</button>
+        <button data-range="4">4 дні</button>
         <button data-range="7">Тиждень</button>
       </div>
     </div>
@@ -111,7 +111,7 @@ function statusFor(c) {
   }
   return c && c.status;
 }
-let DATA = null, chart = null, range = 4;
+let DATA = null, chart = null, range = 1;
 
 const fmtTime = d => new Date(d).toLocaleTimeString('uk-UA', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
 const fmtDT = d => new Date(d).toLocaleString('uk-UA', { timeZone: TZ, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
