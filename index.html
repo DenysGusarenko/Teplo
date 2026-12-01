@@ -165,6 +165,21 @@ function renderMetrics() {
   document.getElementById('pVal').innerHTML = c && c.pressure_mpa != null ? c.pressure_mpa.toFixed(2) + '<small>МПа</small>' : '—';
 }
 
+// Смещение киевского времени от UTC в момент t (учитывает летнее/зимнее время)
+function tzOffset(t) {
+  const d = new Date(t);
+  return new Date(d.toLocaleString('en-US', { timeZone: TZ })) - new Date(d.toLocaleString('en-US', { timeZone: 'UTC' }));
+}
+// Круглые метки: сутки — каждые 4 часа (00, 04, 08…), 4 дня и неделя — полночь каждого дня
+function roundTicks(from, to, r) {
+  const step = r === 1 ? 4 * 3600000 : 86400000;
+  const off = tzOffset(from);
+  let t = Math.ceil((from + off) / step) * step - off;
+  const out = [];
+  for (; t <= to; t += step) out.push(t);
+  return out;
+}
+
 function renderChart() {
   const css = getComputedStyle(document.documentElement);
   const col = n => css.getPropertyValue(n).trim();
@@ -209,7 +224,8 @@ function renderChart() {
         tooltip: { filter: i => !i.dataset.label.startsWith('Межа'), callbacks: { title: items => fmtDT(items[0].parsed.x) } } },
       scales: {
         x: { type: 'linear', min: since, max: Date.now(), grid: { color: col('--line') },
-             ticks: { color: col('--muted'), maxTicksLimit: range === 1 ? 6 : range === 4 ? 5 : 7, callback: tick } },
+             afterBuildTicks: ax => { ax.ticks = roundTicks(since, Date.now(), range).map(v => ({ value: v })); },
+             ticks: { color: col('--muted'), autoSkip: false, maxRotation: 0, callback: tick } },
         yT: { position: 'left', grid: { color: col('--line') }, ticks: { color: col('--temp') }, suggestedMin: 20, suggestedMax: 90 },
         yP: { position: 'right', grid: { display: false }, ticks: { color: col('--press') }, suggestedMin: 0.4, suggestedMax: 0.8 }
       }
