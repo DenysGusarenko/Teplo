@@ -205,9 +205,9 @@ function renderChart() {
     type: 'line',
     data: { datasets: [
       { label: 'Температура, °C', data: t, yAxisID: 'yT', borderColor: col('--temp'), backgroundColor: col('--temp'),
-        pointRadius: 0, borderWidth: 2, tension: .25, spanGaps: 45 * 60000 },
+        pointRadius: 0, borderWidth: 2, tension: .25, spanGaps: 150 * 60000 },
       { label: 'Тиск, МПа', data: p, yAxisID: 'yP', borderColor: col('--press'), backgroundColor: col('--press'),
-        pointRadius: 0, borderWidth: 2, tension: .25, spanGaps: 45 * 60000 },
+        pointRadius: 0, borderWidth: 2, tension: .25, spanGaps: 150 * 60000 },
       { label: 'Температура (фото), °C', data: hT, yAxisID: 'yT', borderColor: col('--temp'), backgroundColor: col('--temp'),
         pointStyle: 'rectRot', pointRadius: 6, borderWidth: 1.5, borderDash: [5, 4], tension: .3 },
       { label: 'Тиск (фото), МПа', data: hP, yAxisID: 'yP', borderColor: col('--press'), backgroundColor: col('--press'),
