@@ -56,6 +56,14 @@
   .stack > * + * { margin-top: 12px; }
   footer { color: var(--muted); font-size: 13px; margin-top: 20px; }
   .empty { color: var(--muted); font-size: 14px; padding: 40px 0; text-align: center; }
+  .photo img { cursor: zoom-in; }
+  #lb { position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,.92); display: none; align-items: center; justify-content: center; overflow: auto; -webkit-overflow-scrolling: touch; }
+  #lb.open { display: flex; }
+  #lb img { max-width: 100vw; max-height: 100vh; object-fit: contain; transform: scaleX(-1); cursor: zoom-in; touch-action: pinch-zoom; }
+  #lb.zoomed { align-items: flex-start; justify-content: flex-start; }
+  #lb.zoomed img { max-width: none; max-height: none; width: 220vw; cursor: zoom-out; }
+  #lbClose { position: fixed; top: 12px; right: 12px; z-index: 1001; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255,255,255,.92); color: #111; font-size: 26px; line-height: 44px; text-align: center; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.4); display: none; }
+  #lb.open ~ #lbClose { display: block; }
 </style>
 </head>
 <body>
@@ -88,7 +96,7 @@
   <section class="card photo">
     <h2>Фото приладів</h2>
     <img id="photo" alt="Останнє фото манометра і термометра на вводі" loading="lazy">
-    <div class="cap"><b id="photoTs"></b>Оновлюється раз на годину. Показники зчитуються з фото автоматично кожні 10 хвилин.</div>
+    <div class="cap"><b id="photoTs"></b>Натисніть на фото, щоб збільшити. Фото і показники оновлюються раз на годину.</div>
   </section>
 
   <footer>
@@ -257,6 +265,20 @@ document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click
 }));
 load();
 setInterval(load, 5 * 60000);
+</script>
+<div id="lb" role="dialog" aria-label="Фото приладів"><img id="lbImg" alt="Фото приладів"></div>
+<button id="lbClose" aria-label="Закрити" title="Закрити">&times;</button>
+<script>
+(function () {
+  var lb = document.getElementById('lb'), lbImg = document.getElementById('lbImg'), photo = document.getElementById('photo');
+  function open() { lbImg.src = photo.src; lb.classList.add('open'); lb.classList.remove('zoomed'); document.body.style.overflow = 'hidden'; }
+  function close() { lb.classList.remove('open', 'zoomed'); document.body.style.overflow = ''; }
+  photo.addEventListener('click', open);
+  lbImg.addEventListener('click', function (e) { e.stopPropagation(); lb.classList.toggle('zoomed'); });
+  lb.addEventListener('click', close);
+  document.getElementById('lbClose').addEventListener('click', close);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+})();
 </script>
 </body>
 </html>
